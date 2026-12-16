@@ -716,6 +716,7 @@ $("cOk").addEventListener("click", async () => {
     const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
     const data = await res.json();
     if (data.ok) {
+      if (!KIOSK) store(false, { id: data.id, who: payload.category, dept: payload.department, time: new Date().toISOString() });
       showSuccess(data.id, payload.category, payload.department, new Date());
     } else {
       showAlert(data.message || "Your vote could not be recorded. Please try again.");
@@ -734,8 +735,8 @@ function setLoading(on){
 }
 
 let timer = null;
-function showSuccess(id, name, dept, time){
-  if (window.fifCelebrate) window.fifCelebrate();
+function showSuccess(id, name, dept, time, quiet){
+  if (!quiet && window.fifCelebrate) window.fifCelebrate();
   form.style.display = "none";
   $("success").classList.add("show");
   $("rId").textContent = id;
@@ -749,9 +750,8 @@ function showSuccess(id, name, dept, time){
     const tick = () => { $("countdown").textContent = "Ready for the next voter in " + s + "s"; if (s-- <= 0) resetForm(); };
     tick(); timer = setInterval(tick, 1000);
   } else {
-    $("countdown").textContent = "";
+    $("countdown").textContent = "Thank you for taking part in FIF 2027.";
   }
-  $("newVoteBtn").style.display = "flex";
 }
 
 function resetForm(){
@@ -765,7 +765,15 @@ function resetForm(){
 $("newVoteBtn").addEventListener("click", resetForm);
 
 // Always start on the voting form after a refresh (clear any old saved receipt)
-try { localStorage.removeItem(STORE_KEY); } catch(e) {}
+// One vote per device: if this phone already voted, show the receipt instead of the form
+if (!KIOSK) {
+  const prev = store(true);
+  if (prev && prev.id) {
+    showSuccess(prev.id, prev.who || "—", prev.dept, new Date(prev.time), true);
+    $("success").querySelector("h2").textContent = "You have already voted";
+    $("success").querySelector(".hint").textContent = "Only one vote is allowed per device. Thank you!";
+  }
+}
 </script>
 </body>
 </html>
