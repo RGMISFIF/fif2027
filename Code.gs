@@ -19,7 +19,12 @@ const CONFIG = {
     'Hindi Department',
     'Mathematics Department',
     'Science Department',
-    'Social Science Department'
+    'Social Science Department',
+    'Computer Science & Robotics Department',
+    'Art Department',
+    'Dance & Music Department',
+    'Sports Department',
+    'Spanish Department'
   ],
   CATEGORIES: ['Parent', 'Student', 'Visitor / Guest', 'Staff'],
 
@@ -40,7 +45,6 @@ function setup() {
 
   // Votes sheet
   let votes = ss.getSheetByName(VOTES_SHEET) || ss.insertSheet(VOTES_SHEET);
-  votes.clear();                                         // fresh start: removes old/test rows
   votes.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS])
        .setFontWeight('bold').setFontColor('#ffffff').setBackground('#17386f');
   votes.setFrozenRows(1);
