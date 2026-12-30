@@ -12,6 +12,10 @@
 
 // ---------------- CONFIGURATION ----------------
 const CONFIG = {
+  // Only needed if this script was NOT opened from the sheet (Extensions > Apps Script).
+  // Paste the long ID from your sheet's link: docs.google.com/spreadsheets/d/<THIS_PART>/edit
+  SPREADSHEET_ID: '',
+
   EVENT_NAME: 'FIF 2027',
   DEPARTMENTS: [
     'English Department',
@@ -38,9 +42,17 @@ const VOTES_SHEET = 'Votes';
 const RESULTS_SHEET = 'Results';
 const HEADERS = ['Reference ID', 'Date & Time (IST)', 'Category', 'Department Voted', 'Device'];
 
+// Finds the voting spreadsheet (attached sheet, or the one set in SPREADSHEET_ID)
+function getSS() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  if (CONFIG.SPREADSHEET_ID) return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID.trim());
+  throw new Error('No spreadsheet found. Paste your sheet ID into CONFIG.SPREADSHEET_ID at the top of Code.gs.');
+}
+
 // ---------------- ONE-TIME SETUP ----------------
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS();
   ss.setSpreadsheetTimeZone('Asia/Kolkata');
 
   // Votes sheet
@@ -99,7 +111,13 @@ function setup() {
 
 // ---------------- WEB APP ----------------
 function doGet() {
-  return json({ ok: true, service: CONFIG.EVENT_NAME + ' voting', status: 'running' });
+  return json({
+    ok: true,
+    service: CONFIG.EVENT_NAME + ' voting',
+    status: 'running',
+    version: '2026-12-30 (11 departments)',
+    departments: CONFIG.DEPARTMENTS
+  });
 }
 
 function doPost(e) {
@@ -132,7 +150,7 @@ function doPost(e) {
     if (CONFIG.DEPARTMENTS.indexOf(department) === -1)
       return json({ ok: false, code: 'INVALID', message: 'Please select a department.' });
 
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VOTES_SHEET);
+    const sheet = getSS().getSheetByName(VOTES_SHEET);
     if (!sheet)
       return json({ ok: false, code: 'SETUP', message: 'Voting sheet not set up. Run setup() first.' });
 
